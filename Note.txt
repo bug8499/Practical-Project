@@ -1,0 +1,18 @@
+Creating a Button Manually
+The standard approach for creating a button in Pygame involves combining the following elements: 
+1. Draw a Shape: Use drawing functions like pygame.draw.rect() to create the visual appearance of a button (e.g., a rectangle).
+2. Add Text: Use font objects and the screen.blit() method to render text onto the button's surface.
+3. Handle Events: Within your main event loop, monitor for pygame.MOUSEBUTTONDOWN events.
+4. Detect Clicks: Use the Rect.collidepoint() method to check if the mouse click's position falls within the button's boundaries.
+5. Define Behavior: When a click inside the button is detected, trigger the associated function or game logic. 
+
+
+เปลี่ยนเส้นทางการใช้ env แก้ที่ envs -> __init__.py
+
+
+🔥 กฎเหล็ก
+| `_get_obs()` return | `observation_space` ต้องเป็น |
+| ------------------- | ---------------------------- |
+| dict                | spaces.Dict                  |
+| np.array            | spaces.Box                   |
+| image (H,W,C)       | spaces.Box                   |
