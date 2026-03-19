@@ -65,6 +65,7 @@ class GridWorldEnv(gym.Env):
         self.activity_count = 0
         self.max_activity_per_day = 3
         self.step_in_day = 0
+        self.reward_day = 0
 
         # Observations are dictionaries with the agent's and the target's location.
         # Each location is encoded as an element of {0, ..., `size`}^2,
@@ -186,6 +187,7 @@ class GridWorldEnv(gym.Env):
         reward = 0
         terminated = False
         truncated = False
+        reward += 0.5
         num_food = self.resource["food"]
         num_water = self.resource["water"]
         
@@ -219,53 +221,57 @@ class GridWorldEnv(gym.Env):
             if activity == ActionsActivity.do_nothing.value:
                 self.resource["food"] += 0
                 self.environment["animal"] += 0
+                reward -= 5
             elif activity == ActionsActivity.find_food.value:
                 # print("Find Food")
                 self.resource["food"] += 2
                 self.environment["animal"] -= 1
+                reward += 6
             elif activity == ActionsActivity.find_water.value:
                 # print("Find Water")
                 self.resource["water"] += 2
+                reward += 6
             elif activity == ActionsActivity.find_herb.value:
                 # print("Find Herb")
                 self.resource["herb"] += 2
+                reward += 3
             elif activity == ActionsActivity.make_help.value:
                 # print("Make Help")
-                if self.survivor["helpsign"] == True:
-                    self.survivor["stamina"] += stamina_use
-                else:
-                    self.survivor["helpsign"] = True
+                self.survivor["helpsign"] = True
+                reward += 3
             elif activity == ActionsActivity.cut_tree.value:
                 # print("Cut Tree")
                 self.resource["wood"] += 3
                 self.environment["tree"] -= 1
+                reward += 3
             elif activity == ActionsActivity.make_shelter.value and self.resource["wood"] >= 6:
                 # print("Make Shelter")
-                if self.survivor["shelter"] == True:
-                    self.survivor["stamina"] += stamina_use
-                else:
-                    self.survivor["shelter"] = True
-                    self.resource["wood"] -= 6
+                self.survivor["shelter"] = True
+                self.resource["wood"] -= 6
+                reward += 12
             elif activity == ActionsActivity.make_campfire.value and self.resource["wood"] >= 1:
-                # print("Make Campfire")
                 self.survivor["campfire"] = True
                 self.resource["wood"] -= 1
+                reward += 8
 
         if self.activity_count == self.max_activity_per_day:
             self.active_done = True
 
         # Eat Management
         if self.eat_done == True:
-            # if num_food > 0 and num_water > 0:
+            if num_food <= 0 and num_water <= 0:
+                reward -= 20
                 # if eat == ActionsEat.eat_small.value or num_eat > num_food or num_eat > num_water:
             if eat == ActionsEat.eat_nothing.value:
                 self.survivor["hp"] -= 10
                 self.survivor["stamina"] = 10
+                reward -= 15
             elif eat == ActionsEat.eat_small.value:
                 # print("*** Eat 1 Meal ***")
                 self.resource["food"] -= num_eat
                 self.resource["water"] -= num_eat
                 self.survivor["stamina"] = 10
+                reward += 2
                 # elif eat == ActionsEat.eat_medium.value and num_food >= 2:
             elif eat == ActionsEat.eat_medium.value:
                 # print("*** Eat 2 Meal ***")
@@ -276,6 +282,7 @@ class GridWorldEnv(gym.Env):
                     self.survivor["hp"] += 5
                 if self.survivor["hp"] > 100:
                     self.survivor["hp"] = 100
+                reward += 4
                 # elif eat == ActionsEat.eat_big.value and num_food > 2:
             elif eat == ActionsEat.eat_big.value:
                 # print("*** Eat 3 Meal ***")
@@ -286,38 +293,40 @@ class GridWorldEnv(gym.Env):
                     self.survivor["hp"] += 10
                 if self.survivor["hp"] > 100:
                     self.survivor["hp"] = 100
+                reward += 6
             # else:
             #     self.survivor["hp"] -= 10
             #     self.survivor["stamina"] = 10
 
         # การจัดการผู้ช่วยให้รอด
-        if self.step_in_day % 4 == 3:
-            chance_helper = np.random.randint(1,101)
-            helper = np.random.choice(list(Helper))
-            if chance_helper >= 95:
-                # print(helper)
-                if helper == Helper.plane and self.survivor["helpsign"] == True:
-                    self.survivor["survived"] = True
-                elif helper == Helper.ship and self.tools["flare"] > 0:
-                    self.survivor["survived"] = True
-                elif helper == Helper.rescue_team and self.tools["flare"] > 0:
-                    self.survivor["survived"] = True
+        # if self.step_in_day % 4 == 3 and self.survivor["survive_day"] > 50:
+        #     chance_helper = np.random.randint(1,101)
+        #     helper = np.random.choice(list(Helper))
+        #     if chance_helper >= 95:
+        #         # print(helper)
+        #         if helper == Helper.plane and self.survivor["helpsign"] == True:
+        #             self.survivor["survived"] = True
+        #         elif helper == Helper.ship and self.tools["flare"] > 0:
+        #             self.survivor["survived"] = True
+        #         elif helper == Helper.rescue_team and self.tools["flare"] > 0:
+        #             self.survivor["survived"] = True
 
         # One Day Pass
         rate_sick = 0
         if self.eat_done == True and self.active_done == True:
+            reward += 10
             # Cure Sick Manangement
             if self.resource["herb"] > 2 and self.survivor["sick"] == True:
                 chance_cure = np.random.randint(1,101)
                 if chance_cure > 70:
                     # print("+++ Cure Sick +++")
                     self.survivor["sick"] = False
-
             else:
                 # Sick Management
                 if self.survivor["sick"] == True:
                     # print("+++ Sick +++")
                     self.survivor["hp"] -= 1
+                    reward -= 1
                 else:
                     if self.survivor["campfire"] == False:
                         rate_sick += 5
@@ -336,25 +345,28 @@ class GridWorldEnv(gym.Env):
                 self.survivor["survive_day"] += 1
                 # print("=== Survived Day", self.survivor["survive_day"],"===")
 
+            # reward = self.reward_day
+            # self.reward_day = 0
+
         # การจัดกการ reward, terminated, truncated
 
         # reward = 0
         # terminated = False
         # truncated = False
 
-        if self.survivor["dead"] == False and self.survivor["survive_day"] == self.max_day:
+        if self.survivor["survived"] == True or self.survivor["survive_day"] == self.max_day:
             truncated = True
-            reward = 1
+            reward += 100
             # print("*** Survivor Survived By Day ***")
 
-        if self.survivor["survived"] == True:
-            terminated = True
-            reward = 100
+        # if self.survivor["survived"] == True:
+        #     terminated = True
+        #     reward+= 100
             # print("*** Survivor Survived By Helper ***")
 
         if self.survivor["hp"] <= 0:
             terminated = True
-            reward = -10
+            reward -= 100
             self.survivor["dead"] = True
             # print("*** Survivor Dead ***")
 
@@ -390,7 +402,7 @@ class GridWorldEnv(gym.Env):
         else:
             mask[len(ActionsEat):len(ActionsEat) + len(ActionsActivity)] = 1
             # Shelter Make
-            if self.survivor["shelter"] == True:
+            if self.survivor["shelter"] == True or self.resource["wood"] < 6:
                 mask[10] = 0
             # Help Sign Make
             if self.survivor["helpsign"] == True:

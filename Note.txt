@@ -16,3 +16,8 @@ The standard approach for creating a button in Pygame involves combining the fol
 | dict                | spaces.Dict                  |
 | np.array            | spaces.Box                   |
 | image (H,W,C)       | spaces.Box                   |
+
+
+https://bdi.or.th/big-data-101/picking-chart-for-data-visualization/
+
+Histogram x=day, y=number survivor
