@@ -38,7 +38,7 @@ class DQN(tf.keras.Model):
 
 class Agent:
     def __init__(self):
-        self.num_survivor = 100
+        self.num_survivor = 10
         self.max_day = 400       # Number Day Survive = 4(action) * n(Day survive)
         self.list_day = []
         self.list_reason_survive = []

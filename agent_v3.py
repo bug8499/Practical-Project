@@ -7,23 +7,26 @@ from collections import deque
 import random
 
 # env = gym.make('gymnasium_env/GridWorld-v0',size=5, render_mode="human")
-env = gym.make('gymnasium_env/GridWorld-v0',size=5)
+env = gym.make('gymnasium_env/GridWorld-v0', size=5)
 
 from enum import IntEnum
 
 class StateIndex(IntEnum):
     HP = 0
-    STAMINA = 1
-    AXE = 2
-    FLARE = 3
-    WOOD = 4
-    FOOD = 5
-    WATER = 6
-    HERB = 7
-    TREE = 8
-    RIVER = 9
-    FISH = 10
-    ANIMAL = 11
+    # STAMINA = 1
+    AXE = 1
+    # FLARE = 2
+    WOOD = 2
+    FOOD = 3
+    WATER = 4
+    HERB = 5
+    TREE = 6
+    RIVER = 7
+    # FISH = 8
+    ANIMAL = 8
+    SICK = 9
+    SHELTER = 10
+    CAMPFIRE = 11
 
 # Define the DQN Model
 class DQN(tf.keras.Model):
@@ -40,41 +43,41 @@ class DQN(tf.keras.Model):
 
 class Agent:
     def __init__(self):
-        self.num_survivor = 4
-        self.max_day = 400       # Number Day Survive = 4(action) * n(Day survive)
+        self.num_survivor = 0
+        self.max_day = 0
         self.list_day = []
         self.list_reason_survive = []
         self.list_survivor_detail = []
         self.list_survivor_action = []
+        self.list_data = []
+        header = ["no", "hp", "act1", "act2", "act3", "act4", "act5", "act6", "act7", "act8",
+                          "eat0", "eat1", "eat2", "eat3", "wood", "food", "water", "herb", "status"]
+        self.list_data.append(header)
 
-    def train(self):
+    def train(self, num_survivor=1, max_day=100):
         num_actions = env.action_space.n
-
         dqn_agent = DQN(num_actions)
         target_net = DQN(num_actions)
         target_net.set_weights(dqn_agent.get_weights())
 
         memory = deque(maxlen=5000)
         batch_size = 32
-
-        # Define the DQN Algorithm Parameters
         learning_rate = 0.001
         discount_factor = 0.99
-        # Initial exploration probability
         exploration_prob = 1.0
-        # Decay rate of exploration probability
         # exploration_decay = 0.98
         exploration_decay = 0.995
-        # Minimum exploration probability
         min_exploration_prob = 0.05
-
-        # Define the Loss Function and Optimizer
         loss_fn = tf.keras.losses.MeanSquaredError()
         optimizer = tf.keras.optimizers.Adam(learning_rate=learning_rate)
 
         # Training the DQN
-        num_episodes = self.num_survivor
-        max_steps_per_episode = self.max_day
+        # num_episodes = self.num_survivor
+        # max_steps_per_episode = self.max_day
+        num_episodes = num_survivor
+        self.num_survivor = num_survivor
+        max_steps_per_episode = 4 * max_day     # Number Day Survive = 4(action) * n(Day survive)
+        self.max_day = 4 * max_day              # Number Day Survive = 4(action) * n(Day survive)
 
         for episode in range(num_episodes):
             list_detail = []
@@ -84,12 +87,17 @@ class Agent:
             state, info = env.reset()
             state = state / 100.0
             episode_reward = 0
-            # print(f"Survivor : {episode + 1}")
-            for step in range(max_steps_per_episode):
-                # if step % 4 == 0:
-                #     print("")
-                #     print(f"Day : {step // 4 + 1}")
 
+            # data = [no_survivor,hp,act1,act2,act3,act4,act5,act6,act7,act8,eat0,eat1,eat2,eat3,wood,food,water,herb,status]
+            data = []
+            num_action = [0,0,0,0,0,0,0,0]
+            num_eat = [0,0,0,0]
+            num_resource_use = [0,0,0,0]
+
+            # data[0]
+            data.append(episode + 1)
+
+            for step in range(max_steps_per_episode):
                 # Choose action using epsilon-greedy policy
                 mask = env.unwrapped.get_valid_action_mask()
                 if np.random.rand() < exploration_prob:
@@ -102,7 +110,6 @@ class Agent:
                     action = np.argmax(masked_q)
                     action_work.append(action)
 
-                # print(f"Action : {action}")
                 next_state, reward, terminated, truncated, info = env.step(action)
                 next_state = next_state / 100.0
                 done = terminated or truncated
@@ -137,30 +144,68 @@ class Agent:
                 episode_reward += reward
 
                 if len(action_work) == 4:
-                    # for i in range(len(state)):
-                        # list_detail_small.append(state[i])
                     list_detail_small = (state * 100).astype(int)
-                    # print(f"Action {action_work}")
-                    # print(f"Survivor : Hp {state[StateIndex.HP]}, Stamina {state[StateIndex.STAMINA]}")
-                    # print(f"Resource : Food {state[StateIndex.FOOD]}, Water {state[StateIndex.WATER]}, Wood {state[StateIndex.WOOD]}, Herb {state[StateIndex.HERB]}")
-                    list_detail.append(list_detail_small.copy())
-                    list_action.append(action_work.copy())
+                    list_detail.append(list_detail_small)
+                    list_action.append(action_work)
+
+                    # print(action_work)
+
+                    for i in range(len(action_work)):
+                        if i == len(action_work) - 1:
+                            num_eat[action_work[i]] += 1
+                        else:
+                            num_action[action_work[i] - len(num_eat)] += 1
+                    
                     list_detail_small = []
                     action_work = []
+
                 if done:
                     self.list_day.append(step // 4 + 1)
-                    # for i in range(len(state)):
-                    #     self.list_detail.append(state[i])
                     self.list_survivor_detail.append(list_detail)
                     self.list_survivor_action.append(list_action)
+
+                    # data[1]
+                    data.append(int(list_detail[len(list_detail) - 1][0]))
+
+                    # data[2-9]
+                    for i in range(len(num_action)):
+                        data.append(num_action[i])
+                        if num_action[i] == 6:
+                            num_resource_use[0] += 6
+                        elif num_action[i] == 7:
+                            num_resource_use[0] += 2
+
+                    # data[10-13]
+                    for i in range(len(num_eat)):
+                        data.append(num_eat[i])
+                        if num_eat[i] == 1:
+                            num_resource_use[1] += 1
+                            num_resource_use[2] += 1
+                        elif num_eat[i] == 2:
+                            num_resource_use[1] += 2
+                            num_resource_use[2] += 2
+                        elif num_eat[i] == 3:
+                            num_resource_use[1] += 3
+                            num_resource_use[2] += 3
+                    # num_resource_use[3] += env.herb_use
+
+
+                    # data[14-17]
+                    for i in range(len(num_resource_use)):
+                        data.append(num_resource_use[i])
+
+
                     list_detail = []
                     list_action = []
+
+                    # data[18]
                     if step // 4 + 1 == max_steps_per_episode // 4:
+                        data.append(1)
                         self.list_reason_survive.append("survived")
-                    if (step // 4 + 1 < max_steps_per_episode // 4 and state[StateIndex.HP] > 0):
-                        self.list_reason_survive.append("helper")
                     elif state[StateIndex.HP] <= 0:
+                        data.append(0)
                         self.list_reason_survive.append("dead")
+
                     print(f"Survivor : {episode + 1} ({self.list_reason_survive[len(self.list_reason_survive) - 1]})")
                     break
 
@@ -172,6 +217,8 @@ class Agent:
             # print(f"Total Day : {list_day[episode]}")
             # print("===========================================================================================")
 
+            self.list_data.append(data)
+            data = []
         # print(self.list_day)
         # print(self.list_reason_survive)
         # for i in range(len(self.list_survivor_detail)):
