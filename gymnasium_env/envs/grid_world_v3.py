@@ -43,8 +43,8 @@ class GridWorldEnv(gym.Env):
     }
     environment = {
         "tree": 0,
-        "river": 1,
-        # "fish": 0,
+        "river": 0,
+        "plant": 0,
         "animal": 0,
     }
 
@@ -54,10 +54,12 @@ class GridWorldEnv(gym.Env):
         self.max_day = 100
         self.eat_done = False
         self.active_done = False
+        self.active_campfire = False
         self.activity_count = 0
         self.max_activity_per_day = 3
         self.step_in_day = 0
         self.reward_day = 0
+        self.herb_use = 0
 
         # Observations are dictionaries with the agent's and the target's location.
         # Each location is encoded as an element of {0, ..., `size`}^2,
@@ -66,7 +68,7 @@ class GridWorldEnv(gym.Env):
         self.observation_space = spaces.Box(
             low=-100,
             high=100,          # ใส่ค่าที่เหมาะสมกับ state ของคุณ
-            shape=(13,),       # ต้องตรงกับจำนวน state
+            shape=(14,),       # ต้องตรงกับจำนวน state
             dtype=np.float32
         )
 
@@ -120,7 +122,7 @@ class GridWorldEnv(gym.Env):
             self.resource["herb"],
             self.environment["tree"],
             self.environment["river"],
-            # self.environment["fish"],
+            self.environment["plant"],
             self.environment["animal"],
             self.survivor["sick"],
             self.survivor["shelter"],
@@ -132,6 +134,7 @@ class GridWorldEnv(gym.Env):
         return {
             "dead": self.survivor["dead"],
             "survived": self.survivor["survived"],
+            "herb_use": self.herb_use,
         }
 
     def reset(self, seed=None, options=None):
@@ -140,6 +143,10 @@ class GridWorldEnv(gym.Env):
 
         # Reset init
         self.step_in_day = 0
+
+        # Reset max day
+        # if options is not None:
+        #     self.max_day = options.get("max_day", self.max_day)
 
         # Reset survivor
         self.survivor["hp"] = 100
@@ -162,9 +169,11 @@ class GridWorldEnv(gym.Env):
 
         # Reset environment
         self.environment["tree"] = 100
-        self.environment["river"] = 0
-        # self.environment["fish"] = 0
+        self.environment["river"] = 1
+        self.environment["plant"] = 100
         self.environment["animal"] = 100
+
+        self.herb_use = 0
 
         observation = self._get_obs()
         info = self._get_info()
@@ -178,13 +187,12 @@ class GridWorldEnv(gym.Env):
         reward = 0
         terminated = False
         truncated = False
-        reward += 0.5
+        reward -= 0.1
         num_food = self.resource["food"]
         num_water = self.resource["water"]
         
         num_eat = 0
         eat = 0
-        # stamina_use = 0
         activity = 0
 
         if action < len(ActionsEat) and self.eat_done == False:
@@ -192,45 +200,41 @@ class GridWorldEnv(gym.Env):
             eat = action
             self.eat_done = True
         if action >= len(ActionsEat) and self.active_done == False:
-            # stamina_use = self._action_to_activity[action - len(ActionsEat)]
+            if self.active_campfire == False:
+                self.survivor["campfire"] = False
             activity = action - len(ActionsEat)
             self.activity_count += 1
 
         # Activity Management
         if self.active_done == False:
-            # self.survivor["stamina"] -= stamina_use
             if activity == ActionsActivity.do_nothing.value:
-                reward -= 5
+                reward -= 0.1
             elif activity == ActionsActivity.find_food.value:
-                # print("Find Food")
                 self.resource["food"] += 2
                 self.environment["animal"] -= 1
-                reward += 6
+                reward += 0.6
             elif activity == ActionsActivity.find_water.value:
-                # print("Find Water")
                 self.resource["water"] += 2
-                reward += 6
+                reward += 0.6
             elif activity == ActionsActivity.find_herb.value:
-                # print("Find Herb")
                 self.resource["herb"] += 3
-                reward += 3
+                self.environment["plant"] -= 1
+                reward += 0.3
             elif activity == ActionsActivity.make_help.value:
-                # print("Make Help")
-                reward += 3
+                reward += 0.3
             elif activity == ActionsActivity.cut_tree.value:
-                # print("Cut Tree")
                 self.resource["wood"] += 3
                 self.environment["tree"] -= 1
-                reward += 3
+                reward += 0.3
             elif activity == ActionsActivity.make_shelter.value and self.resource["wood"] >= 6:
-                # print("Make Shelter")
                 self.survivor["shelter"] = True
                 self.resource["wood"] -= 6
-                reward += 12
+                reward += 0.8
             elif activity == ActionsActivity.make_campfire.value and self.resource["wood"] >= 1:
                 self.survivor["campfire"] = True
+                self.active_campfire = True
                 self.resource["wood"] -= 2
-                reward += 8
+                reward += 0.6
 
         if self.activity_count == self.max_activity_per_day:
             self.active_done = True
@@ -238,18 +242,14 @@ class GridWorldEnv(gym.Env):
         # Eat Management
         if self.eat_done == True:
             if num_food <= 0 and num_water <= 0:
-                reward -= 20
+                reward -= 0.1
             if eat == ActionsEat.eat_nothing.value:
                 self.survivor["hp"] -= 10
-                # self.survivor["stamina"] = 10
-                reward -= 15
+                reward -= 0.3
             elif eat == ActionsEat.eat_small.value:
-                # print("*** Eat 1 Meal ***")
                 self.resource["food"] -= num_eat
                 self.resource["water"] -= num_eat
-                # self.survivor["stamina"] = 10
-                reward += 2
-                # elif eat == ActionsEat.eat_medium.value and num_food >= 2:
+                reward += 0.1
             elif eat == ActionsEat.eat_medium.value:
                 self.resource["food"] -= num_eat
                 self.resource["water"] -= num_eat
@@ -257,8 +257,7 @@ class GridWorldEnv(gym.Env):
                     self.survivor["hp"] += 5
                 if self.survivor["hp"] > 100:
                     self.survivor["hp"] = 100
-                reward += 4
-                # elif eat == ActionsEat.eat_big.value and num_food > 2:
+                reward += 0.2
             elif eat == ActionsEat.eat_big.value:
                 self.resource["food"] -= num_eat
                 self.resource["water"] -= num_eat
@@ -266,12 +265,12 @@ class GridWorldEnv(gym.Env):
                     self.survivor["hp"] += 10
                 if self.survivor["hp"] > 100:
                     self.survivor["hp"] = 100
-                reward += 6
+                reward += 0.3
 
         # One Day Pass
         rate_sick = 0
         if self.eat_done == True and self.active_done == True:
-            reward += 10
+            reward += 0.5
             # Cure Sick Manangement
             if self.resource["herb"] > 2 and self.survivor["sick"] == True:
                 chance_cure = np.random.randint(1,101)
@@ -279,30 +278,30 @@ class GridWorldEnv(gym.Env):
                     # print("+++ Cure Sick +++")
                     self.survivor["sick"] = False
                     self.resource["herb"] -= 2
-                    reward += 2
+                    self.herb_use += 2
+                    reward += 0.1
             else:
                 # Sick Management
                 if self.survivor["sick"] == True:
                     # print("+++ Sick +++")
                     self.survivor["hp"] -= 1
-                    reward -= 1
+                    reward -= 0.1
                 else:
                     if self.survivor["campfire"] == False:
                         rate_sick += 5
                     if self.survivor["shelter"] == False:
                         rate_sick += 10
                     chance_sick = np.random.randint(1,101)
-                    if chance_sick >= (100 - chance_sick):
+                    if chance_sick <= rate_sick:
                         self.survivor["sick"] = True
             
             # Reset for next day
             self.eat_done = False
             self.active_done = False
+            self.active_campfire = False
             self.activity_count = 0
-            self.survivor["campfire"] = False
             if self.survivor["dead"] == False and self.survivor["survived"] == False:
                 self.survivor["survive_day"] += 1
-                # print("=== Survived Day", self.survivor["survive_day"],"===")
 
         # การจัดกการ reward, terminated, truncated
 
@@ -312,12 +311,12 @@ class GridWorldEnv(gym.Env):
 
         if self.survivor["survived"] == True or self.survivor["survive_day"] == self.max_day:
             truncated = True
-            reward += 100
+            reward += 1
             # print("*** Survivor Survived By Day ***")
 
         if self.survivor["hp"] <= 0:
             terminated = True
-            reward -= 100
+            reward -= 1
             self.survivor["dead"] = True
             # print("*** Survivor Dead ***")
 
@@ -358,6 +357,12 @@ class GridWorldEnv(gym.Env):
                 mask[idx] = 0
             if self.environment["tree"] == 0 or self.tools["axe"] == 0:
                 idx = len(ActionsEat) + ActionsActivity.cut_tree.value
+                mask[idx] = 0
+            if self.environment["plant"] == 0:
+                idx = len(ActionsEat) + ActionsActivity.find_herb.value
+                mask[idx] = 0
+            if self.environment["river"] == 0:
+                idx = len(ActionsEat) + ActionsActivity.find_water.value
                 mask[idx] = 0
         return mask
 

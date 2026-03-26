@@ -22,18 +22,18 @@ if st.button("About"):
 
 with st.form("agent_form"):
     num = st.number_input("Number of survivor : 1 - 100", min_value=1, max_value=100, value=1)
-    max_day = st.number_input("Max day : 1 - 100", min_value=1, max_value=100, value=100)
+    day = st.number_input("Number of max days : 1 - 100", min_value=1, max_value=100, value=1)
     st.form_submit_button("Submit")
 
 st.write(f"num {num}")
-st.write(f"max day {max_day}")
+st.write(f"max days {day}")
 ####################################################################################################################################
 
 if "agent" not in st.session_state:
     st.session_state.agent = Agent()
 
 if st.button("Train Agent"):
-    st.session_state.agent.train(num, max_day)
+    st.session_state.agent.train(num,day)
     st.success("Train Finished")
 ####################################################################################################################################
 
@@ -45,7 +45,8 @@ if st.button("GUI"):
                      st.session_state.agent.list_day, 
                      st.session_state.agent.list_survivor_detail,
                      st.session_state.agent.list_reason_survive,
-                     st.session_state.agent.list_survivor_action)
+                     st.session_state.agent.list_survivor_action,
+                     st.session_state.agent.list_data)
     gui.show()
 ####################################################################################################################################
 

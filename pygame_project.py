@@ -66,6 +66,8 @@ class GuiProject:
 
         point_biserial_button = Button(1700, 60, 120, 30, "Pont-Biserial", 20)
 
+        export_file_button = Button(1700, 110, 120, 30, "Export .xlsx", 20)
+
         # Game loop
         while running:
             screen.fill('white')
@@ -82,18 +84,17 @@ class GuiProject:
             if point_biserial_button.draw(screen):
                 self.do_point_biserial()
 
+            if export_file_button.draw(screen):
+                self.export_file()
+
             # หัวข้อ
             title_text = font.render(f"Day : {day}, Survivor : {no_survivor + 1}", True, ('black'))
             screen.blit(title_text, (0, 50))
             # รายละเอียด Survivor
             hp_text = font.render(f"HP : {self.list_survivor_detail[no_survivor][day - 1][0]}", True, ('black'))
             screen.blit(hp_text, (1000, 100))
-            # stamina_text = font.render(f"Stamina : {self.list_survivor_detail[no_survivor][day - 1][1]}", True, ('black'))
-            # screen.blit(stamina_text, (1000, 150))
             axe_text = font.render(f"Axe : {self.list_survivor_detail[no_survivor][day - 1][1]}", True, ('black'))
             screen.blit(axe_text, (1000, 150))
-            # flare_text = font.render(f"Flare : {self.list_survivor_detail[no_survivor][day - 1][2]}", True, ('black'))
-            # screen.blit(flare_text, (1000, 250))
             wood_text = font.render(f"Wood : {self.list_survivor_detail[no_survivor][day - 1][2]}", True, ('black'))
             screen.blit(wood_text, (1000, 200))
             food_text = font.render(f"Food : {self.list_survivor_detail[no_survivor][day - 1][3]}", True, ('black'))
@@ -104,17 +105,20 @@ class GuiProject:
             screen.blit(herb_text, (1000, 350))
             tree_text = font.render(f"Tree : {self.list_survivor_detail[no_survivor][day - 1][6]}", True, ('black'))
             screen.blit(tree_text, (1000, 400))
-            animal_text = font.render(f"Animal : {self.list_survivor_detail[no_survivor][day - 1][8]}", True, ('black'))
+            animal_text = font.render(f"Animal for food : {self.list_survivor_detail[no_survivor][day - 1][9]}", True, ('black'))
             screen.blit(animal_text, (1000, 450))
-            sick_text = font.render(f"Sick : {self.list_survivor_detail[no_survivor][day - 1][9]}", True, ('black'))
-            screen.blit(sick_text, (1000, 500))
-            shelter_text = font.render(f"Shelter : {self.list_survivor_detail[no_survivor][day - 1][10]}", True, ('black'))
-            screen.blit(shelter_text, (1000, 550))
-            campfire_text = font.render(f"Campfire : {self.list_survivor_detail[no_survivor][day - 1][11]}", True, ('black'))
-            screen.blit(campfire_text, (1000, 600))
-
+            river_text = font.render(f"River for water : {self.list_survivor_detail[no_survivor][day - 1][7]}", True, ('black'))
+            screen.blit(river_text, (1000, 500))
+            plant_text = font.render(f"Plant for herb : {self.list_survivor_detail[no_survivor][day - 1][8]}", True, ('black'))
+            screen.blit(plant_text, (1000, 550))
+            sick_text = font.render(f"Sick : {self.list_survivor_detail[no_survivor][day - 1][10]}", True, ('black'))
+            screen.blit(sick_text, (1000, 600))
+            shelter_text = font.render(f"Shelter : {self.list_survivor_detail[no_survivor][day - 1][11]}", True, ('black'))
+            screen.blit(shelter_text, (1000, 650))
+            campfire_text = font.render(f"Campfire : {self.list_survivor_detail[no_survivor][day - 1][12]}", True, ('black'))
+            screen.blit(campfire_text, (1000, 700))
             reason_survive_text = font.render(f"Status : {self.list_reason_survive[no_survivor]}", True, ('black'))
-            screen.blit(reason_survive_text, (1000, 650))
+            screen.blit(reason_survive_text, (1000, 750))
 
             # รายละเอียดการกระทำ
             eat_status = ""
@@ -172,35 +176,35 @@ class GuiProject:
             b = []
 
     def plot_graph(self):
-        # # Save the figure
-        # savefig_folder = Path("_static/img/tutorials/")
-        # savefig_folder.mkdir(parents=True, exist_ok=True)
+        # Save the figure
+        savefig_folder = Path("_static/img/tutorials/")
+        savefig_folder.mkdir(parents=True, exist_ok=True)
         
         
-        # # Plot 4
-        # for i in range(len(self.list_survivor_detail)):
-        #     x = []
-        #     y1 = [] # Food
-        #     y2 = [] # Water
-        #     for j in range(len(self.list_survivor_detail[i])):
-        #         y1.append(self.list_survivor_detail[i][j][5])
-        #         y2.append(self.list_survivor_detail[i][j][6])
-        #         x.append(j + 1)
-        #     status = ""
-        #     status = self.list_reason_survive[i]
-        #     plt.subplot(10, 10, i + 1)
-        #     plt.title(f"Status : {status}")
-        #     plt.plot(x, y1, color='r', label='Food')
-        #     plt.plot(x, y2, color='g', label='Water')
-        #     # plt.xlabel("Day")
-        #     # plt.ylabel("Food(R), Water(G)")
-        # # plt.legend()
-        # plt.subplots_adjust(wspace=0.6, hspace=1.2)
-        # plt.savefig(
-        #     savefig_folder / "4.png",
-        #     dpi=150,
-        # )
-        # # plt.show()
+        # Plot 4
+        for i in range(len(self.list_survivor_detail)):
+            x = []
+            y1 = [] # Food
+            y2 = [] # Water
+            for j in range(len(self.list_survivor_detail[i])):
+                y1.append(self.list_survivor_detail[i][j][5])
+                y2.append(self.list_survivor_detail[i][j][6])
+                x.append(j + 1)
+            status = ""
+            status = self.list_reason_survive[i]
+            plt.subplot(10, 10, i + 1)
+            plt.title(f"Status : {status}")
+            plt.plot(x, y1, color='r', label='Food')
+            plt.plot(x, y2, color='g', label='Water')
+            # plt.xlabel("Day")
+            # plt.ylabel("Food(R), Water(G)")
+        # plt.legend()
+        plt.subplots_adjust(wspace=0.6, hspace=1.2)
+        plt.savefig(
+            savefig_folder / "4.png",
+            dpi=150,
+        )
+        plt.show()
 
         # x = []
         # y = []
@@ -227,6 +231,8 @@ class GuiProject:
 
         # for k, v in results.items():
         #     print(k, "correlation:", v[0], "p-value:", v[1])
+
+    def export_file(self):
         wb = Workbook()
         ws = wb.active
         for i in self.list_data:

@@ -21,11 +21,16 @@ class StateIndex(IntEnum):
     HERB = 5
     TREE = 6
     RIVER = 7
-    # FISH = 8
-    ANIMAL = 8
-    SICK = 9
-    SHELTER = 10
-    CAMPFIRE = 11
+    PLANT = 8
+    ANIMAL = 9
+    SICK = 10
+    SHELTER = 11
+    CAMPFIRE = 12
+
+class InfoIndex(IntEnum):
+    DEAD = 0
+    SURVIVED = 1
+    HERB_USE = 2
 
 class DQN(tf.keras.Model):
     def __init__(self, num_actions):
@@ -49,7 +54,7 @@ class Agent:
         self.list_survivor_action = []
         self.list_data = []
         header = ["no", "hp", "act1", "act2", "act3", "act4", "act5", "act6", "act7", "act8",
-                          "eat0", "eat1", "eat2", "eat3", "wood", "food", "water", "herb", "status"]
+                          "eat0", "eat1", "eat2", "eat3", "wood", "food", "water", "herb", "days", "status"]
         self.list_data.append(header)
         
 
@@ -75,13 +80,13 @@ class Agent:
         self.max_day = 4 * max_day              # Number Day Survive = 4(action) * n(Day survive)
         self.episode_rewards = []
 
-        for episode in range(num_survivor):
+        for episode in range(num_episodes):
             list_detail = []
             list_detail_small = []
             list_action = []
             action_work = []
-            state, info = env.reset()
-            state, _ = env.reset()
+            state, info = env.reset(options={"max_day": max_day})
+            # state, _ = env.reset()
             state = state / 100.0
             episode_reward = 0
             
@@ -91,7 +96,7 @@ class Agent:
             num_eat = [0,0,0,0]
             num_resource_use = [0,0,0,0]
 
-            # data[0]
+            # data[0]   no
             data.append(episode + 1)
 
             for step in range(max_steps_per_episode):
@@ -105,7 +110,7 @@ class Agent:
                     action = np.argmax(np.where(mask == 1, q, -1e9))
                     action_work.append(action)
 
-                next_state, reward, terminated, truncated, _ = env.step(action)
+                next_state, reward, terminated, truncated, info = env.step(action)
                 next_state = next_state / 100.0
                 done = terminated or truncated
 
@@ -121,16 +126,26 @@ class Agent:
                     next_states = np.vstack([b[3] for b in batch])
                     dones = np.array([b[4] for b in batch])
 
+                    # with tf.GradientTape() as tape:
+                    #     q_values = dqn_agent(states)
+                    #     next_q = target_net(next_states)
+                    #     max_next_q = tf.reduce_max(next_q, axis=1)
+                    #     target_q = q_values.numpy()
+                    #     for i in range(batch_size):
+                    #         target_q[i, actions[i]] = rewards[i] + discount_factor * max_next_q[i] * (1 - dones[i])
+                    #     loss = loss_fn(target_q, q_values)
+
                     with tf.GradientTape() as tape:
                         q_values = dqn_agent(states)
                         next_q = target_net(next_states)
                         max_next_q = tf.reduce_max(next_q, axis=1)
 
-                        target_q = q_values.numpy()
-                        for i in range(batch_size):
-                            target_q[i, actions[i]] = rewards[i] + discount_factor * max_next_q[i] * (1 - dones[i])
+                        targets = rewards + discount_factor * max_next_q * (1 - dones)
+                        
+                        action_masks = tf.one_hot(actions, num_actions)
+                        q_selected = tf.reduce_sum(q_values * action_masks, axis=1)
 
-                        loss = loss_fn(target_q, q_values)
+                        loss = loss_fn(targets, q_selected)
 
                     grads = tape.gradient(loss, dqn_agent.trainable_variables)
                     optimizer.apply_gradients(zip(grads, dqn_agent.trainable_variables))
@@ -155,11 +170,12 @@ class Agent:
                     self.list_day.append(step // 4 + 1)
                     self.list_survivor_detail.append(list_detail)
                     self.list_survivor_action.append(list_action)
+                    
 
-                    # data[1]
+                    # data[1]   hp
                     data.append(int(list_detail[len(list_detail) - 1][0]))
 
-                    # data[2-9]
+                    # data[2-9]   action
                     for i in range(len(num_action)):
                         data.append(num_action[i])
                         if num_action[i] == 6:
@@ -167,27 +183,33 @@ class Agent:
                         elif num_action[i] == 7:
                             num_resource_use[0] += 2
 
-                    # data[10-13]
+                    # data[10-13]   eat
                     for i in range(len(num_eat)):
                         data.append(num_eat[i])
-                        if num_eat[i] == 1:
-                            num_resource_use[1] += 1
-                            num_resource_use[2] += 1
-                        elif num_eat[i] == 2:
-                            num_resource_use[1] += 2
-                            num_resource_use[2] += 2
-                        elif num_eat[i] == 3:
-                            num_resource_use[1] += 3
-                            num_resource_use[2] += 3
-                    # num_resource_use[3] += env.herb_use
+                        if i == 1:
+                            num_resource_use[1] += num_eat[i]
+                            num_resource_use[2] += num_eat[i]
+                        elif i == 2:
+                            num_resource_use[1] += num_eat[i] * 2
+                            num_resource_use[2] += num_eat[i] * 2
+                        elif i == 3:
+                            num_resource_use[1] += num_eat[i] * 3
+                            num_resource_use[2] += num_eat[i] * 3
 
-                    # data[14-17]
+                    num_resource_use[3] += info["herb_use"]
+                    # print(info["herb_use"])
+
+                    # data[14-17]   resource
                     for i in range(len(num_resource_use)):
                         data.append(num_resource_use[i])
 
                     list_detail = []
                     list_action = []
-                    # data[18]
+
+                    # data[18]   survive day
+                    data.append(self.list_day[len(self.list_day) - 1])
+
+                    # data[19]   status
                     if step // 4 + 1 == max_steps_per_episode // 4:
                         data.append(1)
                         self.list_reason_survive.append("survived")
@@ -195,7 +217,7 @@ class Agent:
                         data.append(0)
                         self.list_reason_survive.append("dead")
 
-                    print(f"Survivor : {episode + 1} ({self.list_reason_survive[len(self.list_reason_survive) - 1]})")
+                    # print(f"Survivor : {episode + 1} ({self.list_reason_survive[len(self.list_reason_survive) - 1]})")
                     break
 
             self.episode_rewards.append(episode_reward)
@@ -204,3 +226,14 @@ class Agent:
 
             if episode % 10 == 0 and episode != 0:
                 target_net.set_weights(dqn_agent.get_weights())
+            
+            if (episode + 1)%10==0:
+                print(f"Episode {episode + 1}: Reward = {episode_reward}")
+
+            self.list_data.append(data)
+            data = []
+        
+        # for i in self.list_survivor_detail:
+        #     for j in i:
+        #         print(j)
+        #     print("\n")
