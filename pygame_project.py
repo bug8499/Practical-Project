@@ -241,15 +241,15 @@ class GuiProject:
 
 
 
-agent = Agent()
-agent.train(100)
-# agent.train()
-gui = GuiProject(agent.num_survivor,
-                 agent.list_day,
-                 agent.list_survivor_detail,
-                 agent.list_reason_survive,
-                 agent.list_survivor_action,
-                 agent.list_data)
-# gui.plot_graph()
-gui.show()
+# agent = Agent()
+# agent.train(100)
+# # agent.train()
+# gui = GuiProject(agent.num_survivor,
+#                  agent.list_day,
+#                  agent.list_survivor_detail,
+#                  agent.list_reason_survive,
+#                  agent.list_survivor_action,
+#                  agent.list_data)
+# # gui.plot_graph()
+# gui.show()
 
