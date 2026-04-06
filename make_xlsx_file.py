@@ -6,7 +6,7 @@ def do_make_xlsx(name1,name2):
     df = pd.read_excel(name1)
 
     list_mean_data = []
-    header = ["no", "hp", "act1", "act2", "act3", "act4", "act5", "act6", "act7", "act8",
+    header = ["no", "hp", "act1", "act2", "act3", "act4", "act5", "act6", "act7",
             "eat0", "eat1", "eat2", "eat3", "wood", "food", "water", "herb", "days", "status"]
     list_mean_data.append(header)
 
@@ -35,7 +35,11 @@ def do_make_xlsx(name1,name2):
     for i in range(len(all_list[0])):   # column จำนวนค่าใน list
         data = []
         for j in range(len(all_list)):  # row จำนวนตัวแปร
-            if j == 0 or j == 1 or j == 18 or j == 19:
+            # if j == 0 or j == 1 or j == 18 or j == 19:
+            #     data.append(all_list[j][i])
+            if j == 6:
+                continue
+            elif j == 19:
                 data.append(all_list[j][i])
             else:
                 # print(all_list[j][i],"      ",all_list[18][i])
@@ -49,4 +53,21 @@ def do_make_xlsx(name1,name2):
         ws.append(i)
     wb.save(name2)
 
-do_make_xlsx("dataset/data2_v4_500.xlsx","dataset/data2_v4_500_mean.xlsx")
+def do_setting_env_xlsx(name, head, info):
+    list = []
+    list.append(head)
+    list.append(info)
+    wb = Workbook()
+    ws = wb.active
+    for i in list:
+        ws.append(i)
+    wb.save(name)
+
+
+
+# do_make_xlsx("dataset/data2_v4_1000.xlsx","dataset/data2_v4_1000_mean.xlsx")
+
+header = ["hp", "num", "day", "tree", "plant", "animal"]
+info = [100, 1000, 100, 100, 100, 100]
+name = "dataset/data_setting_1000.xlsx"
+do_setting_env_xlsx(name, header, info)

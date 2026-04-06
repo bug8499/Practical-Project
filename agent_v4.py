@@ -5,6 +5,7 @@ import gymnasium as gym
 import gymnasium_env
 from collections import deque
 import random
+import streamlit as st
 
 env = gym.make('gymnasium_env/GridWorld-v0', size=5)
 
@@ -12,9 +13,7 @@ from enum import IntEnum
 
 class StateIndex(IntEnum):
     HP = 0
-    # STAMINA = 1
     AXE = 1
-    # FLARE = 2
     WOOD = 2
     FOOD = 3
     WATER = 4
@@ -26,6 +25,7 @@ class StateIndex(IntEnum):
     SICK = 10
     SHELTER = 11
     CAMPFIRE = 12
+    DAY = 13
 
 class InfoIndex(IntEnum):
     DEAD = 0
@@ -53,12 +53,12 @@ class Agent:
         self.list_survivor_detail = []
         self.list_survivor_action = []
         self.list_data = []
-        header = ["no", "hp", "act1", "act2", "act3", "act4", "act5", "act6", "act7", "act8",
+        header = ["no", "hp", "act1", "act2", "act3", "act4", "act5", "act6", "act7",
                           "eat0", "eat1", "eat2", "eat3", "wood", "food", "water", "herb", "days", "status"]
         self.list_data.append(header)
         
 
-    def train(self, num_survivor=1, max_day=100):
+    def train(self, hp=100,num_survivor=1, max_day=100, tree=100, plant=100, animal=100):
         num_actions = env.action_space.n
         dqn_agent = DQN(num_actions)
         target_net = DQN(num_actions)
@@ -85,14 +85,15 @@ class Agent:
             list_detail_small = []
             list_action = []
             action_work = []
-            state, info = env.reset(options={"max_day": max_day})
+            state, info = env.reset(options={"hp": hp, "max_day": max_day, 
+                                             "tree":tree, "plant": plant, "animal": animal})
             # state, _ = env.reset()
             state = state / 100.0
             episode_reward = 0
             
             # data = [no_survivor,hp,act1,act2,act3,act4,act5,act6,act7,act8,eat0,eat1,eat2,eat3,wood,food,water,herb,status]
             data = []
-            num_action = [0,0,0,0,0,0,0,0]
+            num_action = [0,0,0,0,0,0,0]
             num_eat = [0,0,0,0]
             num_resource_use = [0,0,0,0]
 
@@ -217,6 +218,8 @@ class Agent:
                         data.append(0)
                         self.list_reason_survive.append("dead")
 
+                    st.warning(f"Survivor : {episode + 1} ({self.list_reason_survive[len(self.list_reason_survive) - 1]})")
+
                     # print(f"Survivor : {episode + 1} ({self.list_reason_survive[len(self.list_reason_survive) - 1]})")
                     break
 
@@ -227,8 +230,8 @@ class Agent:
             if episode % 10 == 0 and episode != 0:
                 target_net.set_weights(dqn_agent.get_weights())
             
-            if (episode + 1)%10==0:
-                print(f"Episode {episode + 1}: Reward = {episode_reward}")
+            # if (episode + 1)%10==0:
+                # print(f"Episode {episode + 1}: Reward = {episode_reward}")
 
             self.list_data.append(data)
             data = []

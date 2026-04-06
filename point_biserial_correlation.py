@@ -50,11 +50,15 @@ def do_point_biserial_correlation(name):
     for i in range(len(all_list)):
         if i == 4:
             continue
-        print(header[i],":",pointbiserialr(list_status, all_list[i]))
+        corr,pvalue = pointbiserialr(list_status, all_list[i])
+        # print(header[i],":",pointbiserialr(list_status, all_list[i]))
+        print(f"{header[i]} : Correlation = {corr} , P-Value = {pvalue}")
 
 # print("Dataset 100")
 # do_point_biserial_correlation("dataset/data2_v4_100_mean.xlsx")
+
 # print("Dataset 500")
 # do_point_biserial_correlation("dataset/data2_v4_500_mean.xlsx")
+
 print("Dataset 1000")
 do_point_biserial_correlation("dataset/data2_v4_1000_mean.xlsx")

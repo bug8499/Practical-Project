@@ -9,10 +9,9 @@ class ActionsActivity(Enum):
     find_food = 1
     find_water = 2
     find_herb = 3
-    make_help = 4
-    cut_tree = 5
-    make_shelter = 6
-    make_campfire = 7
+    cut_tree = 4
+    make_shelter = 5
+    make_campfire = 6
 
 class ActionsEat(Enum):
     eat_nothing = 0
@@ -93,7 +92,6 @@ class GridWorldEnv(gym.Env):
             ActionsActivity.find_food.value: 2,
             ActionsActivity.find_water.value: 2,
             ActionsActivity.find_herb.value: 2,
-            ActionsActivity.make_help.value: 3,
             ActionsActivity.cut_tree.value: 3,
             ActionsActivity.make_shelter.value: 6,
             ActionsActivity.make_campfire.value: 2,
@@ -141,16 +139,18 @@ class GridWorldEnv(gym.Env):
         # We need the following line to seed self.np_random
         super().reset(seed=seed)
 
-        # Reset init
-        self.step_in_day = 0
-
         # Reset max day
-        # if options is not None:
-        #     self.max_day = options.get("max_day", self.max_day)
+        if options is not None:
+            self.survivor["hp"] = options.get("hp")
+            self.max_day = options.get("max_day", self.max_day)
+            self.environment["tree"] = options.get("tree")
+            self.environment["plant"] = options.get("plant")
+            self.environment["animal"] = options.get("animal")
+
+        # print(self.environment["animal"])
 
         # Reset survivor
-        self.survivor["hp"] = 100
-        # self.survivor["stamina"] = 10
+        # self.survivor["hp"] = 100
         self.survivor["survive_day"] = 0
         self.survivor["dead"] = False
         self.survivor["survived"] = False
@@ -168,10 +168,10 @@ class GridWorldEnv(gym.Env):
         self.resource["herb"] = 0
 
         # Reset environment
-        self.environment["tree"] = 100
+        # self.environment["tree"] = 100
         self.environment["river"] = 1
-        self.environment["plant"] = 100
-        self.environment["animal"] = 100
+        # self.environment["plant"] = 100
+        # self.environment["animal"] = 100
 
         self.herb_use = 0
 
@@ -220,17 +220,15 @@ class GridWorldEnv(gym.Env):
                 self.resource["herb"] += 3
                 self.environment["plant"] -= 1
                 reward += 0.3
-            elif activity == ActionsActivity.make_help.value:
-                reward += 0.3
             elif activity == ActionsActivity.cut_tree.value:
                 self.resource["wood"] += 3
                 self.environment["tree"] -= 1
                 reward += 0.3
-            elif activity == ActionsActivity.make_shelter.value and self.resource["wood"] >= 6:
+            elif activity == ActionsActivity.make_shelter.value:
                 self.survivor["shelter"] = True
                 self.resource["wood"] -= 6
                 reward += 0.8
-            elif activity == ActionsActivity.make_campfire.value and self.resource["wood"] >= 1:
+            elif activity == ActionsActivity.make_campfire.value:
                 self.survivor["campfire"] = True
                 self.active_campfire = True
                 self.resource["wood"] -= 2
@@ -347,8 +345,6 @@ class GridWorldEnv(gym.Env):
                 mask[3] = 0
         else:
             mask[len(ActionsEat):len(ActionsEat) + len(ActionsActivity)] = 1
-            idx = len(ActionsEat) + ActionsActivity.make_help.value
-            mask[idx] = 0
             if self.survivor["shelter"] == True or self.resource["wood"] < 6:
                 idx = len(ActionsEat) + ActionsActivity.make_shelter.value
                 mask[idx] = 0
@@ -363,6 +359,9 @@ class GridWorldEnv(gym.Env):
                 mask[idx] = 0
             if self.environment["river"] == 0:
                 idx = len(ActionsEat) + ActionsActivity.find_water.value
+                mask[idx] = 0
+            if self.resource["wood"] < 2:
+                idx = len(ActionsEat) + ActionsActivity.make_campfire.value
                 mask[idx] = 0
         return mask
 

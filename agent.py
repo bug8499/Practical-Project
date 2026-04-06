@@ -19,8 +19,7 @@ class StateIndex(IntEnum):
     HERB = 7
     TREE = 8
     RIVER = 9
-    FISH = 10
-    ANIMAL = 11
+    ANIMAL = 10
 
 # Define the DQN Model
 class DQN(tf.keras.Model):

@@ -1,8 +1,6 @@
 import time
 import sys, pygame
 
-
-
 # run_gymnasium_env.py
 
 # import gymnasium
