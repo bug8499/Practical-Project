@@ -10,7 +10,7 @@ The standard approach for creating a button in Pygame involves combining the fol
 เปลี่ยนเส้นทางการใช้ env แก้ที่ envs -> __init__.py
 
 
-🔥 กฎเหล็ก
+กฎเหล็ก
 | `_get_obs()` return | `observation_space` ต้องเป็น |
 | ------------------- | ---------------------------- |
 | dict                | spaces.Dict                  |
@@ -20,4 +20,10 @@ The standard approach for creating a button in Pygame involves combining the fol
 
 https://bdi.or.th/big-data-101/picking-chart-for-data-visualization/
 
-Histogram x=day, y=number survivor
+************************************************************************************************************
+สร้าง env ไว้สำหรับ Docker
+conda env create --file environment.yml
+
+คำสั่ง Docker
+docker build -t machsur .
+docker run -p 8501:8501 machsur

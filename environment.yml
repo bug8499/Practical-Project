@@ -51,17 +51,17 @@ dependencies:
   - gmpy2=2.2.2
   - graphite2=1.3.14
   - harfbuzz=12.3.0
-  - icc_rt=2022.1.0
+  # - icc_rt=2022.1.0
   - icu=73.1
   - idna=3.11
   - importlib_resources=6.5.2
-  - intel-openmp=2023.1.0
+  - intel-openmp
   - invoke=2.2.1
   - jinja2=3.1.6
   - jinja2-ansible-filters=1.3.2
   - joblib=1.5.3
   - jpeg=9f
-  - khronos-opencl-icd-loader=2025.07.22
+  # - khronos-opencl-icd-loader=2025.07.22
   - kiwisolver=1.4.9
   - lcms2=2.16
   - lerc=3.0
@@ -96,7 +96,7 @@ dependencies:
   - libwebp=1.3.2
   - libwebp-base=1.3.2
   - libxml2=2.13.9
-  - libzlib=1.3.1
+  - libzlib
   - lz4-c=1.9.4
   - markupsafe=3.0.2
   - matplotlib=3.10.8
@@ -173,14 +173,14 @@ dependencies:
   - typing-inspection=0.4.2
   - typing_extensions=4.15.0
   - tzdata=2025c
-  - ucrt=10.0.22621.0
+  # - ucrt=10.0.22621.0
   - urllib3=2.6.3
-  - vc=14.3
-  - vc14_runtime=14.44.35208
-  - vs2015_runtime=14.44.35208
+  # - vc=14.3
+  # - vc14_runtime=14.44.35208
+  # - vs2015_runtime=14.44.35208
   - wcwidth=0.5.3
   - wheel=0.46.3
-  - win_inet_pton=1.1.0
+  # - win_inet_pton=1.1.0
   - xz=5.6.4
   - yaml=0.2.5
   - zipp=3.23.0
@@ -206,7 +206,7 @@ dependencies:
       - google-pasta==0.2.0
       - grpcio==1.76.0
       - gymnasium==1.2.3
-      - gymnasium-env==0.0.1
+      # - gymnasium-env==0.0.1
       - h5py==3.15.1
       - identify==2.6.16
       - jsonschema==4.26.0
