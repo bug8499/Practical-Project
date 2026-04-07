@@ -11,6 +11,8 @@ import os
 from openpyxl import Workbook
 from agent_v4 import Agent
 from pygame_project import GuiProject
+from matplotlib.ticker import MaxNLocator
+
 
 def main():
     st.header("ยินดีต้อนรับสู่ Machine Survival")
@@ -262,18 +264,6 @@ def dashboard():
             if all_list[18][i] == 1:
                 list_survived.append(i + 1)
 
-        # st.header("แดชบอร์ด")
-
-        #  # Select box for dataset
-        # data_use = st.selectbox("เลือกชุดข้อมูลที่อยากจะดู",
-        #                         ("ข้อมูลของคุณ", "ข้อมูลตัวอย่าง 100 คน", "ข้อมูลตัวอย่าง 500 คน", "ข้อมูลตัวอย่าง 1000 คน"))
-        
-        # if data_use == "ข้อมูลของคุณ":
-        #     print("")
-        # elif data_use == "ข้อมูลตัวอย่าง 100 คน":
-        # elif data_use == "ข้อมูลตัวอย่าง 500 คน":
-        # elif data_use == "ข้อมูลตัวอย่าง 1000 คน":
-
         st.subheader("ข้อมูล", divider=True)
 
         # Setting environment
@@ -391,11 +381,10 @@ def dashboard():
         plt.xlabel("Days survived")
         plt.ylabel("Number of survivors")
         ax.hist(dict1["days"], bins=20)
+        ax.yaxis.set_major_locator(MaxNLocator(integer=True))
         st.pyplot(fig)
 
         # Point-Biserial Correlation
-        # df1 = pd.read_excel("dataset/DatasetMean.xlsx")
-        # df1 = pd.read_excel("dataset/data2_v4_1000_mean3.xlsx")
         df1 = pd.read_excel(file2)
         st.subheader("Point-Biserial Correlation Heatmap", divider=True)
         st.text("ใข้แสดงค่าความสัมพันธ์ของตุณสมบัติ(Feature) หรือตัวแปร ที่มาเปรียบเทียบว่ามีความสัมพันธ์ต่อกันมากน้อยแค่ไหน")
